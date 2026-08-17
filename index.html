@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมเปิดป้าย 4 ช่อง 3 ทีม</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .card-inner { transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; }
+        .flipped .card-inner { transform: rotateY(180deg); }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-4 font-sans flex items-center justify-center">
+
+    <!-- หน้าเมนูตั้งชื่อทีม -->
+    <div id="setup-screen" class="max-w-md w-full bg-slate-800 p-6 rounded-2xl shadow-xl text-center">
+        <h1 class="text-3xl font-bold mb-2 text-blue-400">เกมลุ้นโชคเก็บคะแนน💸</h1>
+        <p class="text-slate-400 mb-6">กรุณากรอกชื่อทีมของคุณก่อนเริ่มเกม🏃‍➡️</p>
+        
+        <div class="space-y-4 mb-6 text-left">
+            <div>
+                <label class="block text-sm font-medium text-red-400 mb-1">ทีม 1</label>
+                <input type="text" id="input-team1" value="ทีม 1" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-red-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-blue-400 mb-1">ทีม 2</label>
+                <input type="text" id="input-team2" value="ทีม 2" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-green-400 mb-1">ทีม 3</label>
+                <input type="text" id="input-team3" value="ทีม 3" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-green-500">
+            </div>
+        </div>
+
+        <button onclick="startGame()" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold text-lg transition shadow-lg">
+            เริ่มเกม 🚀
+        </button>
+    </div>
+
+    <!-- หน้าจอเกมหลัก (ซ่อนไว้ก่อนจนกว่าจะกดเริ่มเกม) -->
+    <div id="game-screen" class="max-w-xl w-full mx-auto text-center hidden">
+        <h1 class="text-3xl font-bold mb-6 text-blue-400">เกมลุ้นโชคเก็บคะแนน💸</h1>
+        
+        <div class="grid grid-cols-3 gap-2 mb-6">
+            <div id="team1" onclick="selectTeam(1)" class="p-3 bg-red-900 rounded-lg cursor-pointer border-4 border-transparent hover:border-white transition">
+                <span id="name1" class="font-semibold block truncate">ทีม 1</span>
+                <span class="text-2xl font-bold" id="score1">0</span>
+            </div>
+            <div id="team2" onclick="selectTeam(2)" class="p-3 bg-blue-900 rounded-lg cursor-pointer border-4 border-transparent hover:border-white transition">
+                <span id="name2" class="font-semibold block truncate">ทีม 2</span>
+                <span class="text-2xl font-bold" id="score2">0</span>
+            </div>
+            <div id="team3" onclick="selectTeam(3)" class="p-3 bg-green-900 rounded-lg cursor-pointer border-4 border-transparent hover:border-white transition">
+                <span id="name3" class="font-semibold block truncate">ทีม 3</span>
+                <span class="text-2xl font-bold" id="score3">0</span>
+            </div>
+        </div>
+
+        <div id="board" class="grid grid-cols-2 gap-4 mb-6"></div>
+        
+        <!-- ส่วนของปุ่มควบคุม -->
+        <div class="flex flex-col gap-2">
+            <div class="flex gap-2">
+                <button onclick="resetGame()" class="flex-1 bg-slate-700 hover:bg-slate-600 p-4 rounded-lg font-bold transition">สับไพ่ใหม่ (กระดานเดิม)</button>
+                <button onclick="resetScores()" class="bg-red-700 hover:bg-red-600 px-4 py-4 rounded-lg font-bold transition">รีเซ็ตคะแนน</button>
+            </div>
+            <button onclick="endGame()" class="w-full bg-amber-600 hover:bg-amber-500 p-4 rounded-lg font-bold transition shadow-lg">🏆 ปิดเกมและสรุปผลคะแนน</button>
+        </div>
+    </div>
+
+    <!-- หน้าจอสรุปผลโพเดียม (ซ่อนไว้จนกว่าจะกดปิดเกม) -->
+    <div id="summary-screen" class="max-w-xl w-full mx-auto text-center hidden bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700">
+        <h1 class="text-4xl font-extrabold mb-2 text-amber-400">🏆 สรุปผลการแข่งขัน 🏆</h1>
+        <p class="text-slate-400 mb-8">ประกาศผลอันดับคะแนนรวมของแต่ละทีม</p>
+        
+        <!-- โพเดียมแสดงผล -->
+        <div id="podium-container" class="flex justify-center items-end gap-4 mb-8 h-64">
+            <!-- จัดเรียงด้วย JavaScript ตามอันดับคะแนน -->
+        </div>
+
+        <div class="flex gap-4">
+            <button onclick="backToGame()" class="flex-1 bg-slate-700 hover:bg-slate-600 py-3 rounded-xl font-bold transition">กลับไปเล่นต่อ</button>
+            <button onclick="backToSetup()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition shadow-lg">เริ่มใหม่อีกครั้ง</button>
+        </div>
+    </div>
+
+    <script>
+        let scores = {1: 0, 2: 0, 3: 0};
+        let teamNames = {1: 'ทีม 1', 2: 'ทีม 2', 3: 'ทีม 3'};
+        let activeTeam = 1;
+        let currentPrizes = [];
+
+        // กำหนดรายการรางวัลพร้อมน้ำหนักในการสุ่ม (Weight)
+        const prizePool = [
+            { name: '100', weight: 40 },
+            { name: '200', weight: 35 },
+            { name: 'VAT 40%', weight: 20 },
+            { name: 'Steal', weight: 15}
+        ];
+
+        function getRandomPrize() {
+            let totalWeight = prizePool.reduce((sum, item) => sum + item.weight, 0);
+            let randomNum = Math.random() * totalWeight;
+            let currentSum = 0;
+
+            for (let prize of prizePool) {
+                currentSum += prize.weight;
+                if (randomNum <= currentSum) {
+                    return prize.name;
+                }
+            }
+            return '100';
+        }
+
+        function startGame() {
+            teamNames[1] = document.getElementById('input-team1').value.trim() || 'ทีม 1';
+            teamNames[2] = document.getElementById('input-team2').value.trim() || 'ทีม 2';
+            teamNames[3] = document.getElementById('input-team3').value.trim() || 'ทีม 3';
+
+            document.getElementById('name1').innerText = teamNames[1];
+            document.getElementById('name2').innerText = teamNames[2];
+            document.getElementById('name3').innerText = teamNames[3];
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            activeTeam = 1; 
+            init(true);
+        }
+
+        function backToSetup() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        function backToGame() {
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+        }
+
+        function selectTeam(t) {
+            activeTeam = t;
+            document.querySelectorAll('[id^="team"]').forEach(el => el.style.borderColor = 'transparent');
+            document.getElementById('team'+t).style.borderColor = 'white';
+        }
+
+        function init(isFirstTime = false) {
+            currentPrizes = [];
+            for (let i = 0; i < 4; i++) {
+                currentPrizes.push(getRandomPrize());
+            }
+
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            currentPrizes.forEach((p, i) => {
+                const card = document.createElement('div');
+                card.className = 'perspective h-32';
+                card.innerHTML = `
+                    <div class="card-inner w-full h-full relative">
+                        <div class="absolute inset-0 bg-slate-700 rounded-xl flex items-center justify-center font-bold text-2xl">?</div>
+                        <div class="absolute inset-0 bg-indigo-600 rotate-y-180 rounded-xl flex items-center justify-center font-bold text-xl backface-hidden">${p}</div>
+                    </div>
+                `;
+                card.onclick = () => {
+                    if (card.classList.contains('flipped')) return;
+                    card.classList.add('flipped');
+                    processPrize(p);
+                };
+                board.appendChild(card);
+            });
+
+            if (isFirstTime) {
+                selectTeam(1);
+            } else {
+                selectTeam(activeTeam);
+            }
+        }
+
+        function processPrize(p) {
+            let tName = teamNames[activeTeam];
+            if (p === '100' || p === '200') {
+                scores[activeTeam] += parseInt(p);
+            } else if (p === 'VAT 40%') {
+                let deduction = Math.floor(scores[activeTeam] * 0.4);
+                scores[activeTeam] -= deduction;
+                alert(tName + ' โดนหัก VAT 40% เป็นเงิน ' + deduction);
+            } else if (p === 'Steal') {
+                let target = prompt(tName + ' ปล้นทีมไหน?\n1: ' + teamNames[1] + '\n2: ' + teamNames[2] + '\n3: ' + teamNames[3]);
+                
+                if (target && ['1','2','3'].includes(target) && target != activeTeam) {
+                    let successChance = 0.3; 
+                    let isSuccess = Math.random() < successChance;
+
+                    if (isSuccess) {
+                        scores[activeTeam] += scores[target];
+                        scores[target] = 0;
+                        alert('🎉 ปล้น ' + teamNames[target] + ' สำเร็จ! กวาดคะแนนมาทั้งหมด!');
+                    } else {
+                        alert('🛡️ ปล้นไม่สำเร็จ! ทีม ' + teamNames[target] + ' มีระบบป้องกันหนาแน่น ไร้ผล!');
+                    }
+                } else {
+                    alert('❌ ยกเลิกการปล้น หรือเลือกทีมไม่ถูกต้อง');
+                }
+            }
+            updateScores();
+        }
+
+        function updateScores() {
+            document.getElementById('score1').innerText = scores[1];
+            document.getElementById('score2').innerText = scores[2];
+            document.getElementById('score3').innerText = scores[3];
+        }
+
+        function resetGame() { 
+            init(false); 
+        }
+
+        function resetScores() {
+            if (confirm('คุณต้องการรีเซ็ตคะแนนของทุกทีมเป็น 0 ใช่หรือไม่?')) {
+                scores = {1: 0, 2: 0, 3: 0};
+                updateScores();
+            }
+        }
+
+        function endGame() {
+            // ซ่อนหน้าเกม แสดงหน้าสรุปผล
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.remove('hidden');
+
+            // จัดเรียงทีมตามคะแนนจากมากไปน้อย
+            let rankedTeams = [
+                { id: 1, name: teamNames[1], score: scores[1], color: 'bg-red-900 border-red-500' },
+                { id: 2, name: teamNames[2], score: scores[2], color: 'bg-blue-900 border-blue-500' },
+                { id: 3, name: teamNames[3], score: scores[3], color: 'bg-green-900 border-green-500' }
+            ];
+            rankedTeams.sort((a, b) => b.score - a.score);
+
+            const container = document.getElementById('podium-container');
+            container.innerHTML = '';
+
+            // กำหนดความสูงและลำดับการแสดงผลโพเดียม (2 -> 1 -> 3 เพื่อให้ที่ 1 อยู่ตรงกลาง)
+            // หรือจัดเรียงลำดับซ้ายไปขวาเป็น อันดับ 2, อันดับ 1, อันดับ 3
+            let displayOrder = [rankedTeams[1], rankedTeams[0], rankedTeams[2]];
+            let podiumHeights = ['h-36', 'h-48', 'h-28']; // ความสูงฐาน: ที่ 2, ที่ 1, ที่ 3
+            let medals = ['🥈', '🥇', '🥉'];
+
+            displayOrder.forEach((team, index) => {
+                let actualRank = (index === 1) ? 1 : (index === 0 ? 2 : 3);
+                let medalIcon = medals[actualRank - 1];
+                let heightClass = podiumHeights[index];
+
+                let col = document.createElement('div');
+                col.className = `flex-1 flex flex-col items-center justify-end`;
+                col.innerHTML = `
+                    <div class="mb-2 text-center">
+                        <div class="text-2xl">${medalIcon}</div>
+                        <div class="font-bold text-sm truncate max-w-[100px]">${team.name}</div>
+                        <div class="text-amber-300 font-extrabold text-lg">${team.score} คะแนน</div>
+                    </div>
+                    <div class="${heightClass} w-full ${team.color} border-t-4 rounded-t-xl flex items-center justify-center text-2xl font-bold shadow-lg">
+                        #${actualRank}
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        }
+    </script>
+</body>
+</html>
